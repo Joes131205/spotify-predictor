@@ -20,30 +20,37 @@ vibes = {
     0: {
         "category": "Pop",
         "description": "Upbeat, catchy, feel-good songs you can dance to.",
+        "color": "#FF4D8D",  # Vibrant Pink
     },
     1: {
         "category": "Electronic",
         "description": "Fast electronic beats and synths with barely any singing.",
+        "color": "#00D2FF",  # Electric Cyan
     },
     2: {
         "category": "Classical",
         "description": "Quiet, peaceful instrumentals with no lyrics—good for studying.",
+        "color": "#F5A623",  # Warm Gold
     },
     3: {
         "category": "Rock & Metal",
         "description": "Loud, fast, high-energy tracks that go hard.",
+        "color": "#E63946",  # Crimson Red
     },
     4: {
         "category": "Podcast",
         "description": "Mostly talking—podcasts, interviews, or stand-up comedy.",
+        "color": "#9B5DE5",  # Purple
     },
     5: {
         "category": "Live Concert",
         "description": "Live concert recordings with loud crowds cheering in the background.",
+        "color": "#FF7A00",  # Stage Orange
     },
     6: {
         "category": "Chill",
         "description": "Slow, acoustic, laid-back songs for relaxing.",
+        "color": "#2EC4B6",  # Calm Teal
     },
 }
 
