@@ -16,14 +16,35 @@ def healthCheck():
     return {"ok": True}
 
 
-cluster_names = {
-    0: "podcast",
-    1: "electronic",
-    2: "live_concert",
-    3: "chill",
-    4: "classical",
-    5: "pop",
-    6: "rock_metal",
+vibes = {
+    0: {
+        "category": "Pop",
+        "description": "Upbeat, catchy, feel-good songs you can dance to.",
+    },
+    1: {
+        "category": "Electronic",
+        "description": "Fast electronic beats and synths with barely any singing.",
+    },
+    2: {
+        "category": "Classical",
+        "description": "Quiet, peaceful instrumentals with no lyrics—good for studying.",
+    },
+    3: {
+        "category": "Rock & Metal",
+        "description": "Loud, fast, high-energy tracks that go hard.",
+    },
+    4: {
+        "category": "Podcast",
+        "description": "Mostly talking—podcasts, interviews, or stand-up comedy.",
+    },
+    5: {
+        "category": "Live Concert",
+        "description": "Live concert recordings with loud crowds cheering in the background.",
+    },
+    6: {
+        "category": "Chill",
+        "description": "Slow, acoustic, laid-back songs for relaxing.",
+    },
 }
 
 
@@ -45,5 +66,10 @@ def predict(song: SongFeatures):
     df_input = pd.DataFrame([song.model_dump()])
 
     cluster_id = int(model.predict(df_input)[0])
+    vibe = vibes[cluster_id]
 
-    return {"ok": True, "vibe": cluster_names[cluster_id]}
+    return {
+        "cluster_id": cluster_id,
+        "category": vibe["category"],
+        "description": vibe["description"],
+    }
