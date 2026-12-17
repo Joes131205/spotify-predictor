@@ -5,10 +5,25 @@ from pathlib import Path
 import pandas as pd
 from pydantic import BaseModel
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
 
 model_path = Path(__file__).resolve().parents[1] / "models" / "spotify_clustering.pkl"
 model = joblib.load(model_path)
+
+origins = [
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/")

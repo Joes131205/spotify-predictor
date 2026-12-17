@@ -83,54 +83,138 @@ function Home() {
 	const [result, setResult] = useState(null);
 	const [error, setError] = useState("");
 	const [loading, setLoading] = useState(false);
+	const [selectedSongId, setSelectedSongId] = useState("");
+	const [songs, setSongs] = useState<unknown[] | null>(null);
+	const [songsQuery, setSongsQuery] = useState("");
 
-	const form = useForm({
-		defaultValues: {
-			danceability: 0.72,
-			energy: 0.74,
-			loudness: -6.3,
-			speechiness: 0.08,
-			acousticness: 0.2,
-			instrumentalness: 0.01,
-			liveness: 0.15,
-			valence: 0.71,
-			tempo: 119,
-		},
-		onSubmit: async ({ value }) => {
-			setError("");
-			setLoading(true);
+	const getSongs = async () => {
+		if (!songsQuery) return;
+		setLoading(true);
+		setError("");
 
-			try {
-				const res = await fetch("http://127.0.0.1:8000/predict", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify(value),
-				});
+		try {
+			const res = await fetch(
+				`https://api.reccobeats.com/v1/track/search?searchText=${songsQuery}`,
+			);
+			const json = await res.json();
+			setSongs(json.content);
+		} catch (error) {
+			setError(error.msg);
+		} finally {
+			setLoading(false);
+		}
+	};
+	const predict = async () => {
+		if (!selectedSongId) return;
+		setLoading(true);
+		setError("");
 
-				if (!res.ok) {
-					throw new Error(`API error (${res.status})`);
-				}
+		try {
+			const featureRes = await fetch(
+				`https://api.reccobeats.com/v1/audio-features?ids=${selectedSongId}`,
+			);
+			const featureData = await featureRes.json();
 
-				const data = await res.json();
-				setResult(data);
-			} catch (error) {
-				setError(error.message);
-			} finally {
-				setLoading(false);
+			const { id, href, isrc, key, mode, ...features } = featureData.content[0];
+
+			console.log(features);
+
+			const predictRes = await fetch("http://127.0.0.1:8000/predict", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify(features),
+			});
+
+			const predictData = await predictRes.json();
+			if (!predictRes.ok) {
+				const detail = predictData.detail;
+				throw new Error(
+					typeof detail === "string"
+						? detail
+						: JSON.stringify(detail ?? predictData),
+				);
 			}
-		},
-	});
+
+			setResult(predictData);
+		} catch (error) {
+			setError(error instanceof Error ? error.message : "Prediction failed");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	console.log(result);
+
 	return (
 		<div className="p-8">
-			<p>Spotify Vibe Checker</p>
+			<p>Spotify Song Vibe Checker</p>
 
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					form.handleSubmit();
-				}}
-			></form>
+			<input
+				type="text"
+				value={songsQuery}
+				onChange={(e) => setSongsQuery(e.target.value)}
+			/>
+			<button type="button" onClick={getSongs}>
+				Get songs
+			</button>
+
+			{songs && songs.length > 0 && (
+				<div className="flex flex-col gap-3">
+					<p>Songs:</p>
+					<div className="flex flex-col gap-10 max-h-[500px] overflow-y-auto pr-2">
+						{songs.map((song) => (
+							<div
+								key={song.id}
+								onClick={() =>
+									setSelectedSongId(song.id === selectedSongId ? "" : song.id)
+								}
+								className={`flex gap-5 items-center w-full justify-between ${selectedSongId === song.id ? "border-2 border-green-500" : ""} p-3`}
+							>
+								<div className="flex flex-col gap-2">
+									<p>{song.trackTitle}</p>
+									<div className="flex gap-2">
+										{song.artists.map((item) => (
+											<p>{item.name}</p>
+										))}
+									</div>
+								</div>
+								<div>
+									<p>{song.durationMs}</p>
+								</div>
+							</div>
+						))}
+					</div>
+					{selectedSongId && (
+						<button type="button" onClick={predict}>
+							Predict
+						</button>
+					)}
+				</div>
+			)}
+			{result && (
+				<div>
+					<p>Prediction</p>
+					<div>
+						<p>{result.category}</p>
+						<p>{result.description}</p>
+					</div>
+					<p>Note: The result may not be accurate.</p>
+				</div>
+			)}
+
+			{error && (
+				<div>
+					<p>{error}</p>
+				</div>
+			)}
+
+			{loading && (
+				<div>
+					<p>Loading...</p>
+				</div>
+			)}
 		</div>
 	);
 }
