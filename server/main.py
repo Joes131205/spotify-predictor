@@ -88,10 +88,12 @@ def predict(song: SongFeatures):
     df_input = pd.DataFrame([song.model_dump()])
 
     cluster_id = int(model.predict(df_input)[0])
+
     vibe = vibes[cluster_id]
 
     return {
         "cluster_id": cluster_id,
         "category": vibe["category"],
         "description": vibe["description"],
+        "color": vibe["color"],
     }
