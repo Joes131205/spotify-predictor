@@ -1,107 +1,37 @@
-import { useForm } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-
-const FEATURE_FIELDS = [
-    {
-        name: "danceability",
-        label: "Danceability",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "0.0 = least danceable, 1.0 = most danceable (rhythm stability & beat strength).",
-    },
-    {
-        name: "energy",
-        label: "Energy",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "0.0 = calm/low intensity (Bach prelude), 1.0 = fast, loud & noisy (death metal).",
-    },
-    {
-        name: "loudness",
-        label: "Loudness (dB)",
-        min: -60,
-        max: 5,
-        step: 0.1,
-        hint: "Overall track volume in decibels (typically -60 dB to 0 dB).",
-    },
-    {
-        name: "speechiness",
-        label: "Speechiness",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "< 0.33 = music, 0.33–0.66 = rap/layered, > 0.66 = pure spoken word/podcast.",
-    },
-    {
-        name: "acousticness",
-        label: "Acousticness",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "Confidence from 0.0 to 1.0 that the track uses acoustic instruments.",
-    },
-    {
-        name: "instrumentalness",
-        label: "Instrumentalness",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "Closer to 1.0 means no vocals (rap/spoken word scores near 0.0).",
-    },
-    {
-        name: "liveness",
-        label: "Liveness",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "Detects live audience presence (> 0.8 = strong likelihood of live recording).",
-    },
-    {
-        name: "valence",
-        label: "Valence",
-        min: 0,
-        max: 1,
-        step: 0.01,
-        hint: "0.0 = sad/dark/angry, 1.0 = happy, cheerful & euphoric.",
-    },
-    {
-        name: "tempo",
-        label: "Tempo (BPM)",
-        min: 40,
-        max: 220,
-        step: 1,
-        hint: "Estimated speed of the track in beats per minute (BPM).",
-    },
-];
+import type { ReactFormState } from "react-dom/client";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-    const [result, setResult] = useState(null);
+    const [result, setResult] = useState<any>(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [selectedSongId, setSelectedSongId] = useState("");
-    const [songs, setSongs] = useState<unknown[] | null>(null);
+    const [songs, setSongs] = useState<any[] | null>(null);
     const [songsQuery, setSongsQuery] = useState("");
 
-    const getSongs = async () => {
-        if (!songsQuery) return;
+    const getSongs = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!songsQuery.trim()) return;
+
         setResult(null);
         setSongs(null);
+        setSelectedSongId("");
         setLoading(true);
         setError("");
 
         try {
             const res = await fetch(
-                `https://api.reccobeats.com/v1/track/search?searchText=${songsQuery}`,
+                `https://api.reccobeats.com/v1/track/search?searchText=${encodeURIComponent(songsQuery)}`,
             );
             const json = await res.json();
             setSongs(json.content);
-        } catch (error) {
-            setError(error.msg);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to fetch songs",
+            );
         } finally {
             setLoading(false);
         }
@@ -123,13 +53,16 @@ function Home() {
 
             console.log(features);
 
-            const predictRes = await fetch("http://127.0.0.1:8000/predict", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
+            const predictRes = await fetch(
+                `${import.meta.env.VITE_SERVER_URL}/predict`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(features),
                 },
-                body: JSON.stringify(features),
-            });
+            );
 
             const predictData = await predictRes.json();
             if (!predictRes.ok) {
@@ -142,10 +75,8 @@ function Home() {
             }
 
             setResult(predictData);
-        } catch (error) {
-            setError(
-                error instanceof Error ? error.message : "Prediction failed",
-            );
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Prediction failed");
         } finally {
             setLoading(false);
         }
@@ -154,31 +85,44 @@ function Home() {
     const selectedSong = songs?.find((item) => item.id === selectedSongId);
 
     return (
-        <div className="p-8 flex flex-col gap-5 items-center w-full">
-            <p className="font-bold text-xl">Spotify Song Vibe Checker</p>
-
-            <div className="flex items-center gap-2 w-full">
+        <div className="min-h-screen w-full bg-gray-900 text-white px-4 py-12 flex flex-col gap-10 custom-scrollbar">
+            <div className="w-full flex flex-col gap-3 items-center">
+                <p className="font-bold text-4xl">Spotify Song Vibe Checker</p>
+                <p className="text-sm text-neutral-400">
+                    Search a track to analyze its audio features and uncover its
+                    mood.
+                </p>
+            </div>
+            <form
+                onSubmit={getSongs}
+                className="flex items-center gap-2 bg-[#2d2d2d] p-2 rounded-full border border-neutral-800 focus-within:border-[#1DB954] transition-colors shadow-lg"
+            >
                 <input
                     type="text"
                     value={songsQuery}
                     onChange={(e) => setSongsQuery(e.target.value)}
-                    className="w-[80%] p-3 border-1 border-blue-500"
-                    placeholder="Song Title"
+                    className="flex-1 bg-transparent px-4 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none"
+                    placeholder="Search by song title or artist..."
                 />
                 <button
-                    type="button"
-                    onClick={getSongs}
-                    disabled={loading}
-                    className="w-[20%] h-full bg-blue-500 py-3"
+                    type="submit"
+                    disabled={loading || !songsQuery.trim()}
+                    className="px-6 py-2.5 rounded-full bg-[#1DB954] hover:bg-[#1ed760] disabled:opacity-50 disabled:cursor-not-allowed text-black font-semibold text-sm transition-colors cursor-pointer"
                 >
-                    Get songs
+                    {loading ? "Searching..." : "Search"}
                 </button>
-            </div>
-
+            </form>
+            {error && (
+                <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                    {error}
+                </div>
+            )}
             {songs && songs.length > 0 && (
-                <div className="flex flex-col gap-3 w-full">
-                    <p>Select the song</p>
-                    <div className="flex flex-col gap-10 max-h-65 overflow-y-auto p-2 border-1 border-blue-500">
+                <div className="flex flex-col gap-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400 px-1">
+                        Select a track ({songs.length})
+                    </p>
+                    <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
                         {songs.map((song) => {
                             const durationMs = song.durationMs;
 
@@ -207,51 +151,65 @@ function Home() {
                                 parts.push(`${seconds}s`);
 
                             return (
-                                <div
+                                <button
                                     key={song.id}
-                                    onClick={() =>
+                                    type="button"
+                                    onClick={() => {
                                         setSelectedSongId(
-                                            song.id === selectedSongId
+                                            selectedSongId === song.id
                                                 ? ""
                                                 : song.id,
-                                        )
-                                    }
-                                    className={`flex gap-5 items-center w-full justify-between ${selectedSongId === song.id ? "border-2 border-green-500" : ""} p-3 cursor-pointer`}
+                                        );
+                                        setResult(null);
+                                    }}
+                                    className={`w-full text-left flex items-center justify-between gap-4 p-3.5 rounded-xl border transition-all cursor-pointer ${
+                                        selectedSongId === song.id
+                                            ? "bg-[#1DB954]/15 border-[#1DB954] shadow-[0_0_15px_rgba(29,185,84,0.15)]"
+                                            : "bg-[#181818] border-neutral-800/80 hover:bg-[#242424] hover:border-neutral-700"
+                                    }`}
                                 >
-                                    <div className="flex flex-col gap-2">
-                                        <p className="font-bold">
+                                    <div className="flex flex-col min-w-0">
+                                        <p
+                                            className={`font-semibold truncate ${selectedSongId === song.id ? "text-[#1DB954]" : "text-white"}`}
+                                        >
                                             {song.trackTitle}
                                         </p>
-                                        <div className="flex gap-2">
-                                            {song.artists.map((item) => (
-                                                <p>{item.name}</p>
-                                            ))}
-                                        </div>
+                                        <p className="text-xs text-neutral-400 truncate">
+                                            {song.artists
+                                                .map((a: any) => a.name)
+                                                .join(", ")}
+                                        </p>
                                     </div>
-                                    <div>
-                                        <p>{parts.join(" ")}</p>
-                                    </div>
-                                </div>
+                                    <span className="text-xs font-mono text-neutral-400 shrink-0">
+                                        {parts.join(" ")}
+                                    </span>
+                                </button>
                             );
                         })}
                     </div>
-                    {selectedSongId && (
-                        <div>
-                            <div className="flex gap-2">
-                                <p>{selectedSong.trackTitle} </p>
-                                <p>|</p>
-                                <div className="flex items-center gap-2">
-                                    {selectedSong.artists.map((item) => (
-                                        <p>{item.name}</p>
-                                    ))}
-                                </div>
+                    {selectedSong && (
+                        <div className="flex items-center justify-between gap-4 mt-2 p-4 rounded-2xl bg-[#181818] border border-neutral-700/80 shadow-xl">
+                            <div className="min-w-0">
+                                <p className="text-[11px] uppercase tracking-wider text-neutral-400">
+                                    Selected Track
+                                </p>
+                                <p className="font-semibold text-sm truncate">
+                                    {selectedSong.trackTitle}{" "}
+                                    <span className="text-neutral-500 font-normal">
+                                        •{" "}
+                                        {selectedSong.artists
+                                            .map((a: any) => a.name)
+                                            .join(", ")}
+                                    </span>
+                                </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={predict}
-                                disabled={loading || !selectedSongId}
+                                disabled={loading}
+                                className="px-6 py-2.5 rounded-full bg-white hover:bg-neutral-200 disabled:opacity-50 text-black font-bold text-sm transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
                             >
-                                Predict
+                                {loading ? "Analyzing..." : "Check Vibe"}
                             </button>
                         </div>
                     )}
@@ -259,30 +217,38 @@ function Home() {
             )}
             {result && (
                 <div
-                    className="p-5 flex flex-col gap-5 w-full"
+                    className="rounded-2xl p-6 flex flex-col gap-3 border shadow-2xl relative overflow-hidden"
                     style={{
-                        backgroundColor: result.color,
+                        borderColor: result.color,
+                        background: `${result.color}33`,
                     }}
                 >
-                    <p>Prediction</p>
-                    <div>
-                        <p className="font-bold">{result.category}</p>
-                        <p>{result.description}</p>
+                    <div className="flex flex-col gap-3">
+                        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                            {result.category}
+                        </h2>
+                        <p className="mt-2 text-sm text-neutral-200 leading-relaxed">
+                            {result.description}
+                        </p>
                     </div>
-                    <p>Note: The result may not be accurate.</p>
+
+                    <p className="text-[11px] text-neutral-400 pt-2 border-t border-white/10">
+                        Note: Predictions are based on audio features and may
+                        not always be accurate.
+                    </p>
                 </div>
             )}
 
-            {error && (
-                <div>
-                    <p>{error}</p>
-                </div>
+            {songs && songs.length === 0 && !loading && (
+                <p className="text-center text-sm text-neutral-500 py-8">
+                    No songs found for &ldquo;{songsQuery}&rdquo;.
+                </p>
             )}
 
             {loading && (
-                <div>
-                    <p>Loading...</p>
-                </div>
+                <p className="rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-300">
+                    Loading...
+                </p>
             )}
         </div>
     );

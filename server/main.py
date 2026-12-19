@@ -15,6 +15,7 @@ model = joblib.load(model_path)
 origins = [
     "http://localhost:3001",
     "http://127.0.0.1:3001",
+    "http://localhost:3000"
 ]
 
 app.add_middleware(
