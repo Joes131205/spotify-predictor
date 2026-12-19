@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 import joblib
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +18,9 @@ origins = [
     "http://127.0.0.1:3001",
     "http://localhost:3000"
 ]
+frontend_origin = os.getenv("FRONTEND_ORIGIN")
+if frontend_origin:
+    origins.append(frontend_origin.rstrip("/"))
 
 app.add_middleware(
     CORSMiddleware,
