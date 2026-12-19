@@ -17,7 +17,7 @@ origins = [
     "http://localhost:3001",
     "http://127.0.0.1:3001",
     "http://localhost:3000",
-    "https://spotify-predictor-j13.vercel.app/"
+    "https://spotify-predictor-j13.vercel.app"
 ]
 frontend_origin = os.getenv("FRONTEND_ORIGIN")
 if frontend_origin:
